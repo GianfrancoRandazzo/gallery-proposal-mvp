@@ -97,32 +97,21 @@ export function parseArtworkCommands(response, currentSelectedIds) {
   return commands
 }
 
-// Main function to call Claude API
+// Main function to call Claude API via local proxy server
 export async function callClaudeAPI(userMessage, selectedArtworkIds, screenMode) {
-  if (!API_KEY) {
-    throw new Error('VITE_ANTHROPIC_API_KEY is not set in .env file')
-  }
-
   const systemPrompt = buildSystemPrompt(selectedArtworkIds, screenMode)
 
   try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    const response = await fetch('http://localhost:3001/api/claude', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': API_KEY,
-        'anthropic-version': '2023-06-01'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'claude-3-5-sonnet-20241022',
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: [
-          {
-            role: 'user',
-            content: userMessage
-          }
-        ]
+        message: userMessage,
+        selectedIds: selectedArtworkIds,
+        screenMode: screenMode,
+        systemPrompt: systemPrompt
       })
     })
 
