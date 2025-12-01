@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import ChatPanel from './components/ChatPanel'
 import ScreenPanel from './components/ScreenPanel'
+import { callClaudeAPI } from './utils/claude'
+import { generateProposalPDF } from './utils/exportPDF'
 
 function App() {
   const [selectedIds, setSelectedIds] = useState([])
@@ -12,6 +14,7 @@ function App() {
       text: "Hi! I'm helping you create a proposal for Jane Chen. She loves Postwar Abstraction and has a budget of $250K-$1M.\n\nI'm showing 8 works that might interest her. Click any artwork to add it, or tell me which ones you like.",
     }
   ])
+  const [isLoading, setIsLoading] = useState(false)
 
   const toggleArtwork = (id) => {
     setSelectedIds(prev =>
@@ -21,7 +24,7 @@ function App() {
     )
   }
 
-  const handleSendMessage = (text) => {
+  const handleSendMessage = async (text) => {
     // Add user message
     const userMessage = {
       id: messages.length + 1,
@@ -29,16 +32,49 @@ function App() {
       text: text,
     }
     setMessages(prev => [...prev, userMessage])
+    setIsLoading(true)
 
-    // Placeholder AI response
-    setTimeout(() => {
+    try {
+      const result = await callClaudeAPI(text, selectedIds, screenMode)
+
+      // Handle export command
+      if (result.commands.export && selectedIds.length > 0) {
+        try {
+          await generateProposalPDF(selectedIds)
+        } catch (error) {
+          console.error('Error generating PDF:', error)
+        }
+      }
+
+      // Handle artwork selections
+      for (const artworkId of result.commands.add) {
+        if (!selectedIds.includes(artworkId)) {
+          setSelectedIds(prev => [...prev, artworkId])
+        }
+      }
+
+      for (const artworkId of result.commands.remove) {
+        setSelectedIds(prev => prev.filter(id => id !== artworkId))
+      }
+
+      // Add AI message
       const aiMessage = {
         id: messages.length + 2,
         type: 'ai',
-        text: 'I understand. Processing your request...',
+        text: result.text,
       }
       setMessages(prev => [...prev, aiMessage])
-    }, 300)
+    } catch (error) {
+      console.error('Error:', error)
+      const errorMessage = {
+        id: messages.length + 2,
+        type: 'ai',
+        text: `Sorry, I encountered an error: ${error.message}. Please check that your API key is set correctly in the .env file.`,
+      }
+      setMessages(prev => [...prev, errorMessage])
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -57,6 +93,7 @@ function App() {
             messages={messages}
             onSendMessage={handleSendMessage}
             selectedCount={selectedIds.length}
+            isLoading={isLoading}
           />
         </div>
 

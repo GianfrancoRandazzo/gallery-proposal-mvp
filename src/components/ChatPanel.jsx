@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import MessageBubble from './MessageBubble'
 
-export default function ChatPanel({ messages, onSendMessage, selectedCount }) {
+export default function ChatPanel({ messages, onSendMessage, selectedCount, isLoading }) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef(null)
 
@@ -15,7 +15,7 @@ export default function ChatPanel({ messages, onSendMessage, selectedCount }) {
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (input.trim()) {
+    if (input.trim() && !isLoading) {
       onSendMessage(input)
       setInput('')
     }
@@ -56,10 +56,10 @@ export default function ChatPanel({ messages, onSendMessage, selectedCount }) {
           />
           <button
             type="submit"
-            disabled={!input.trim()}
+            disabled={!input.trim() || isLoading}
             className="px-6 py-3 bg-primary-500 hover:bg-primary-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors"
           >
-            Send
+            {isLoading ? 'Thinking...' : 'Send'}
           </button>
         </form>
         <p className="text-xs text-gray-400 mt-2">Click artworks on the right or describe what you want</p>
